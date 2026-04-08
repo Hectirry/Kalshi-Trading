@@ -1,0 +1,316 @@
+{
+  "api": {
+    "environment": "demo",
+    "base_url": "https://demo-api.kalshi.co/trade-api/v2",
+    "ws_url": "wss://demo-api.kalshi.co/trade-api/ws/v2",
+    "api_key_id": "",
+    "private_key_path": "",
+    "request_timeout_seconds": 20,
+    "retry_attempts": 5,
+    "retry_backoff_seconds": 2,
+    "user_agent": "kalshi-volume-scanner/1.0"
+  },
+  "scanner": {
+    "preset": "default",
+    "market_status": "open",
+    "scan_interval_seconds": 15,
+    "volume_threshold": 1000,
+    "whale_threshold": 2500,
+    "snapshot_trade_limit": 500,
+    "max_markets": 2000,
+    "rest_refresh_seconds": 60,
+    "heartbeat_seconds": 30,
+    "include_orderbook_depth": 10,
+    "enable_websocket": true,
+    "enable_rest_fallback": true,
+    "write_snapshots": true,
+    "snapshot_filename": "scanner_state.json"
+  },
+  "dashboard": {
+    "host": "0.0.0.0",
+    "port": 8010,
+    "theme": "dark",
+    "refresh_seconds": 5,
+    "chart_history_points": 48,
+    "latest_trade_rows": 20,
+    "top_market_rows": 15,
+    "allow_runtime_config_updates": true
+  },
+  "logging": {
+    "level": "INFO",
+    "jsonl_trades": true,
+    "jsonl_whales": true,
+    "jsonl_signals": true,
+    "jsonl_errors": true,
+    "log_rotation_mb": 25,
+    "keep_backups": 10
+  },
+  "output": {
+    "runtime_dir": "kalshi_runtime",
+    "csv_exports": true,
+    "json_snapshots": true,
+    "logs": true,
+    "reports": true,
+    "market_url_template": "https://kalshi.com/markets/{ticker}",
+    "export_trade_filename_prefix": "kalshi_trades",
+    "export_report_filename_prefix": "performance",
+    "keep_days": 30
+  },
+  "presets": {
+    "default": {
+      "description": "Balanced preset for VPS monitoring and paper trading",
+      "scan_interval_seconds": 15,
+      "volume_threshold": 1000,
+      "whale_threshold": 2500,
+      "bot_profile": "whale_follower",
+      "max_markets": 2000,
+      "top_market_count": 15
+    },
+    "aggressive": {
+      "description": "Faster scans with lower thresholds and larger position sizing",
+      "scan_interval_seconds": 10,
+      "volume_threshold": 600,
+      "whale_threshold": 1500,
+      "bot_profile": "aggressive_trader",
+      "max_markets": 2500,
+      "top_market_count": 20
+    },
+    "conservative": {
+      "description": "Higher threshold, slower loop, tighter risk controls",
+      "scan_interval_seconds": 30,
+      "volume_threshold": 2000,
+      "whale_threshold": 4000,
+      "bot_profile": "conservative_trader",
+      "max_markets": 1500,
+      "top_market_count": 10
+    },
+    "ultra_whale": {
+      "description": "Only surface the largest block activity",
+      "scan_interval_seconds": 20,
+      "volume_threshold": 5000,
+      "whale_threshold": 10000,
+      "bot_profile": "whale_follower",
+      "max_markets": 1000,
+      "top_market_count": 20
+    }
+  },
+  "bot": {
+    "active_profile": "whale_follower",
+    "profiles": {
+      "whale_follower": {
+        "description": "Default profile that only acts on sustained whale flow",
+        "paper_trading": true,
+        "auto_execute": true,
+        "categories": [
+          "politics",
+          "crypto",
+          "commodities",
+          "sports",
+          "weather"
+        ],
+        "min_confidence": 0.58,
+        "base_position_dollars": 100,
+        "max_position_dollars": 250,
+        "max_open_positions": 5,
+        "stop_loss_pct": 0.08,
+        "take_profit_pct": 0.15,
+        "position_refresh_seconds": 15,
+        "allow_scaling": false,
+        "close_on_neutral_signal": false,
+        "max_same_category_positions": 2
+      },
+      "aggressive_trader": {
+        "description": "Higher risk profile for faster reaction to new whale prints",
+        "paper_trading": true,
+        "auto_execute": true,
+        "categories": [
+          "all"
+        ],
+        "min_confidence": 0.48,
+        "base_position_dollars": 175,
+        "max_position_dollars": 500,
+        "max_open_positions": 8,
+        "stop_loss_pct": 0.11,
+        "take_profit_pct": 0.20,
+        "position_refresh_seconds": 10,
+        "allow_scaling": true,
+        "close_on_neutral_signal": true,
+        "max_same_category_positions": 4
+      },
+      "conservative_trader": {
+        "description": "Smaller sizing and a stronger confidence filter",
+        "paper_trading": true,
+        "auto_execute": true,
+        "categories": [
+          "politics",
+          "crypto",
+          "weather"
+        ],
+        "min_confidence": 0.68,
+        "base_position_dollars": 60,
+        "max_position_dollars": 125,
+        "max_open_positions": 3,
+        "stop_loss_pct": 0.05,
+        "take_profit_pct": 0.10,
+        "position_refresh_seconds": 20,
+        "allow_scaling": false,
+        "close_on_neutral_signal": false,
+        "max_same_category_positions": 1
+      }
+    }
+  },
+  "alerts": {
+    "enable_console": true,
+    "enable_log": true,
+    "enable_webhook": false,
+    "webhook_url": "",
+    "min_whale_notional": 2500,
+    "send_reconnect_alerts": true,
+    "send_trade_error_alerts": true,
+    "send_large_drawdown_alerts": true,
+    "drawdown_threshold_dollars": 250,
+    "cooldown_seconds": 30
+  },
+  "market_filters": {
+    "include_status": [
+      "open"
+    ],
+    "exclude_tickers": [],
+    "exclude_keywords": [
+      "test",
+      "demo-market"
+    ],
+    "categories": {
+      "politics": {
+        "description": "Election, congress, cabinet, approvals, and public-policy contracts",
+        "enabled": true,
+        "keywords": [
+          "election",
+          "president",
+          "senate",
+          "house",
+          "governor",
+          "approval",
+          "congress",
+          "democrat",
+          "republican",
+          "trump",
+          "biden"
+        ]
+      },
+      "crypto": {
+        "description": "Bitcoin, Ethereum, ETF, regulation, and crypto policy",
+        "enabled": true,
+        "keywords": [
+          "bitcoin",
+          "btc",
+          "ethereum",
+          "eth",
+          "crypto",
+          "solana",
+          "etf",
+          "token"
+        ]
+      },
+      "commodities": {
+        "description": "Oil, gold, natural gas, agricultural commodities",
+        "enabled": true,
+        "keywords": [
+          "oil",
+          "gold",
+          "silver",
+          "gas",
+          "corn",
+          "wheat",
+          "copper"
+        ]
+      },
+      "sports": {
+        "description": "Team and player outcome markets",
+        "enabled": true,
+        "keywords": [
+          "nba",
+          "nfl",
+          "mlb",
+          "nhl",
+          "soccer",
+          "tennis",
+          "golf",
+          "march madness",
+          "super bowl"
+        ]
+      },
+      "weather": {
+        "description": "Temperature, storm, rainfall, and seasonal weather markets",
+        "enabled": true,
+        "keywords": [
+          "temperature",
+          "storm",
+          "rain",
+          "snow",
+          "weather",
+          "hurricane",
+          "forecast"
+        ]
+      },
+      "other": {
+        "description": "Catch-all bucket when no keyword match is found",
+        "enabled": true,
+        "keywords": []
+      }
+    }
+  },
+  "strategies": {
+    "signal_weights": {
+      "directional_imbalance": 0.55,
+      "whale_intensity": 0.20,
+      "recency_boost": 0.15,
+      "liquidity_adjustment": 0.10
+    },
+    "signal_thresholds": {
+      "strong_buy": 0.65,
+      "buy": 0.20,
+      "neutral_low": -0.20,
+      "sell": -0.20,
+      "strong_sell": -0.65
+    },
+    "risk_rules": {
+      "max_total_notional": 1000,
+      "max_single_market_notional": 500,
+      "min_liquidity_score": 35,
+      "avoid_spread_above": 0.12,
+      "reject_market_if_close_minutes_below": 10,
+      "max_drawdown_before_pause": 300
+    },
+    "position_sizing": {
+      "strong_buy_multiplier": 1.6,
+      "buy_multiplier": 1.0,
+      "neutral_multiplier": 0.0,
+      "sell_multiplier": 1.0,
+      "strong_sell_multiplier": 1.6,
+      "confidence_floor_multiplier": 0.6
+    },
+    "execution": {
+      "default_order_type": "limit",
+      "order_expiration_seconds": 120,
+      "chase_order_if_unfilled": false,
+      "max_slippage_cents": 2,
+      "cancel_on_disconnect": false,
+      "paper_trade_fill_mode": "mid"
+    },
+    "research": {
+      "save_signal_history": true,
+      "save_execution_history": true,
+      "save_performance_snapshots": true,
+      "export_csv_on_shutdown": true,
+      "report_interval_minutes": 5
+    }
+  },
+  "security": {
+    "require_env_for_api_key": true,
+    "require_env_for_private_key_path": true,
+    "allow_plaintext_key_in_config": false,
+    "mask_secrets_in_logs": true,
+    "bind_dashboard_to_private_network_by_default": false
+  }
+}

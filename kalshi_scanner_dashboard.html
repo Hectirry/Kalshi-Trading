@@ -1,0 +1,1153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kalshi Volume Scanner</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #09111a;
+      --bg-elevated: #101b27;
+      --bg-panel: rgba(16, 27, 39, 0.92);
+      --card: #132130;
+      --card-soft: #1a2b3d;
+      --text: #eef6ff;
+      --muted: #90a7be;
+      --border: rgba(160, 190, 220, 0.16);
+      --accent: #2dd4bf;
+      --accent-strong: #15b8a6;
+      --danger: #fb7185;
+      --warn: #f59e0b;
+      --good: #34d399;
+      --shadow: 0 24px 60px rgba(1, 10, 20, 0.45);
+      --grid: rgba(255, 255, 255, 0.05);
+      --gradient: radial-gradient(circle at top left, rgba(45, 212, 191, 0.22), transparent 34%),
+                  radial-gradient(circle at top right, rgba(56, 189, 248, 0.18), transparent 28%),
+                  linear-gradient(180deg, #071018 0%, #0a1622 100%);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", "IBM Plex Sans", sans-serif;
+      color: var(--text);
+      background: var(--gradient);
+      min-height: 100vh;
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    .shell {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    .hero {
+      display: grid;
+      gap: 18px;
+      grid-template-columns: 1.7fr 1fr;
+      align-items: stretch;
+      margin-bottom: 22px;
+    }
+
+    .hero-card,
+    .panel,
+    .metric,
+    .table-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+    }
+
+    .hero-card {
+      padding: 26px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-card::after {
+      content: "";
+      position: absolute;
+      inset: auto -30px -30px auto;
+      width: 220px;
+      height: 220px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(45, 212, 191, 0.22), transparent 68%);
+      pointer-events: none;
+    }
+
+    .eyebrow {
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent);
+      font-size: 12px;
+      margin-bottom: 10px;
+    }
+
+    h1, h2, h3 {
+      margin: 0;
+      font-weight: 700;
+    }
+
+    h1 {
+      font-size: clamp(28px, 3vw, 42px);
+      line-height: 1.05;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      max-width: 60ch;
+      margin-top: 12px;
+      line-height: 1.6;
+    }
+
+    .control-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .control {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .control label {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    input,
+    select,
+    button {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 14px;
+      color: var(--text);
+      background: rgba(7, 16, 24, 0.86);
+    }
+
+    input::placeholder {
+      color: #6f8499;
+    }
+
+    .button-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    button {
+      cursor: pointer;
+      font-weight: 600;
+      transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      border-color: rgba(45, 212, 191, 0.45);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent-strong) 100%);
+      color: #041017;
+      border-color: transparent;
+    }
+
+    .btn-danger {
+      background: rgba(251, 113, 133, 0.12);
+      color: #ffc8d0;
+    }
+
+    .hero-side {
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      align-self: flex-start;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(45, 212, 191, 0.12);
+      color: #b7fff6;
+      font-size: 13px;
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--good);
+      box-shadow: 0 0 14px rgba(52, 211, 153, 0.6);
+    }
+
+    .mini-stat-grid,
+    .metric-grid,
+    .panel-grid {
+      display: grid;
+      gap: 16px;
+    }
+
+    .mini-stat-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .metric-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      margin-bottom: 18px;
+    }
+
+    .metric,
+    .panel,
+    .table-card {
+      padding: 18px;
+    }
+
+    .metric-label {
+      color: var(--muted);
+      font-size: 13px;
+      margin-bottom: 8px;
+    }
+
+    .metric-value {
+      font-size: 29px;
+      font-weight: 700;
+      letter-spacing: -0.04em;
+    }
+
+    .metric-subtle {
+      color: var(--muted);
+      margin-top: 8px;
+      font-size: 13px;
+    }
+
+    .panel-grid {
+      grid-template-columns: 1.4fr 1fr;
+      margin-bottom: 18px;
+    }
+
+    .chart-shell {
+      position: relative;
+      height: 320px;
+      margin-top: 16px;
+    }
+
+    .list {
+      display: grid;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .list-item {
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.04);
+    }
+
+    .list-title {
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .list-meta {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .badge-good { background: rgba(52, 211, 153, 0.16); color: #b8ffe1; }
+    .badge-warn { background: rgba(245, 158, 11, 0.18); color: #ffe0a6; }
+    .badge-danger { background: rgba(251, 113, 133, 0.18); color: #ffd0d8; }
+    .badge-neutral { background: rgba(148, 163, 184, 0.18); color: #d4deeb; }
+
+    .table-wrap {
+      overflow-x: auto;
+      margin-top: 14px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 860px;
+    }
+
+    th,
+    td {
+      text-align: left;
+      padding: 12px 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 13px;
+      vertical-align: top;
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      font-size: 12px;
+      text-transform: uppercase;
+    }
+
+    .footer-note {
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 14px;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .pill {
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .good { color: var(--good); }
+    .warn { color: var(--warn); }
+    .danger { color: var(--danger); }
+
+    .selector-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .market-picker {
+      display: grid;
+      gap: 12px;
+    }
+
+    .market-search-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+    }
+
+    .market-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .selected-market {
+      display: grid;
+      gap: 10px;
+      margin-top: 14px;
+      padding: 16px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .selected-market-title {
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+
+    .selected-market-meta {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .selected-market-stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .selected-stat {
+      padding: 12px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.04);
+    }
+
+    .selected-stat strong {
+      display: block;
+      font-size: 18px;
+      margin-top: 6px;
+    }
+
+    .selected-stat span {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .list-item-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: flex-end;
+      min-width: 120px;
+    }
+
+    .text-button {
+      font-size: 12px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(45, 212, 191, 0.1);
+      color: #bffdf6;
+      border: 1px solid rgba(45, 212, 191, 0.2);
+    }
+
+    @media (max-width: 1100px) {
+      .hero,
+      .panel-grid,
+      .metric-grid,
+      .selector-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 700px) {
+      .shell {
+        padding: 16px;
+      }
+
+      .hero-card,
+      .hero-side,
+      .metric,
+      .panel,
+      .table-card {
+        border-radius: 18px;
+      }
+
+      .control-grid,
+      .mini-stat-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .metric-value {
+        font-size: 24px;
+      }
+
+      .market-search-row,
+      .selected-market-stats {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <section class="hero">
+      <div class="hero-card">
+        <div class="eyebrow">Kalshi Volume Scanner</div>
+        <h1>Track whale flow, rank active markets, and turn live prints into executable signals.</h1>
+        <p class="subtitle">
+          This dashboard reads the scanner API in real time, highlights large directional trades, surfaces liquidity leaders,
+          and gives you one place to start, stop, tune, and export the system from a VPS.
+        </p>
+
+        <div class="control-grid">
+          <div class="control">
+            <label for="apiBase">API Base</label>
+            <input id="apiBase" type="text" value="" placeholder="http://YOUR_VPS_IP:8010">
+          </div>
+          <div class="control">
+            <label for="scanInterval">Scan Interval (seconds)</label>
+            <input id="scanInterval" type="number" min="10" max="300" value="15">
+          </div>
+          <div class="control">
+            <label for="volumeThreshold">Volume Threshold ($)</label>
+            <input id="volumeThreshold" type="number" min="1" step="100" value="1000">
+          </div>
+          <div class="control">
+            <label for="whaleThreshold">Whale Threshold ($)</label>
+            <input id="whaleThreshold" type="number" min="1" step="100" value="2500">
+          </div>
+          <div class="control">
+            <label for="apiKey">API Key ID</label>
+            <input id="apiKey" type="password" placeholder="Stored locally in browser only">
+          </div>
+          <div class="control">
+            <label for="autoRefresh">Refresh Cadence</label>
+            <select id="autoRefresh">
+              <option value="3000">3 seconds</option>
+              <option value="5000" selected>5 seconds</option>
+              <option value="10000">10 seconds</option>
+              <option value="30000">30 seconds</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="button-row">
+          <button class="btn-primary" id="startBtn">Start Scanner</button>
+          <button id="saveConfigBtn">Apply Config</button>
+          <button class="btn-danger" id="stopBtn">Stop Scanner</button>
+          <button id="downloadBtn">Download CSV</button>
+        </div>
+
+        <div class="pill-row">
+          <div class="pill" id="lastUpdatePill">Last update: waiting for data</div>
+          <div class="pill" id="exportPill">No export yet</div>
+          <div class="pill" id="profilePill">Bot profile: not loaded</div>
+        </div>
+      </div>
+
+      <div class="hero-side hero-card">
+        <div class="status-pill"><span class="status-dot"></span><span id="statusText">Scanner status unknown</span></div>
+        <div class="mini-stat-grid">
+          <div>
+            <div class="metric-label">Trades Seen</div>
+            <div class="metric-value" id="heroTrades">0</div>
+          </div>
+          <div>
+            <div class="metric-label">Whale Trades</div>
+            <div class="metric-value" id="heroWhales">0</div>
+          </div>
+          <div>
+            <div class="metric-label">Open Positions</div>
+            <div class="metric-value" id="heroPositions">0</div>
+          </div>
+          <div>
+            <div class="metric-label">Gross P&amp;L</div>
+            <div class="metric-value" id="heroPnl">$0.00</div>
+          </div>
+        </div>
+        <div>
+          <h3>System Notes</h3>
+          <p class="subtitle" style="margin-top:10px;">
+            The dashboard never sends your API key to the browser backend automatically. Store credentials on the VPS with environment variables,
+            and use this field as a visual reminder only.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="metric-grid">
+      <div class="metric">
+        <div class="metric-label">Latest Trade Timestamp</div>
+        <div class="metric-value" id="metricLatestTrade">-</div>
+        <div class="metric-subtle">Most recent message processed from the live stream.</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Reconnect Count</div>
+        <div class="metric-value" id="metricReconnects">0</div>
+        <div class="metric-subtle">Useful for diagnosing API or network instability.</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Top Liquidity Score</div>
+        <div class="metric-value" id="metricLiquidity">0</div>
+        <div class="metric-subtle">Highest score among visible whale-active markets.</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Signal Mix</div>
+        <div class="metric-value" id="metricSignals">-</div>
+        <div class="metric-subtle">Quick look at the bot's recent directional bias.</div>
+      </div>
+    </section>
+
+    <section class="selector-grid">
+      <div class="panel">
+        <div class="eyebrow">Market Selector</div>
+        <h2>Choose a Market to Inspect</h2>
+        <div class="market-picker">
+          <div class="market-search-row">
+            <input id="marketSearch" type="text" placeholder="Search by ticker, title, category, date or strike">
+            <button id="clearMarketSearch">Clear</button>
+          </div>
+          <select id="marketSelect">
+            <option value="">Waiting for markets...</option>
+          </select>
+          <div class="market-actions">
+            <button class="btn-primary" id="openSelectedMarket">Open Market</button>
+            <button id="copyTickerBtn">Copy Ticker</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="eyebrow">Selected Market</div>
+        <h2>Market Details</h2>
+        <div class="selected-market" id="selectedMarketCard">
+          <div class="selected-market-title">No market selected yet</div>
+          <div class="selected-market-meta">Pick one from the list or from Top Markets to see a readable summary and quick actions.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel-grid">
+      <div class="panel">
+        <div class="eyebrow">Flow Analytics</div>
+        <h2>Volume by Hour</h2>
+        <div class="chart-shell"><canvas id="volumeChart"></canvas></div>
+        <div class="footer-note">Each bar represents aggregated dollar notional from the scanner's current runtime window.</div>
+      </div>
+
+      <div class="panel">
+        <div class="eyebrow">Whale Radar</div>
+        <h2>Top Markets by Whale Activity</h2>
+        <div class="list" id="topMarkets"></div>
+      </div>
+    </section>
+
+    <section class="panel-grid">
+      <div class="panel">
+        <div class="eyebrow">Execution View</div>
+        <h2>Signal Distribution</h2>
+        <div class="chart-shell"><canvas id="signalChart"></canvas></div>
+        <div class="footer-note">Buy and sell conviction levels are grouped from the bot's recent signal memory.</div>
+      </div>
+
+      <div class="panel">
+        <div class="eyebrow">Position Monitor</div>
+        <h2>Open Positions</h2>
+        <div class="list" id="positionsList"></div>
+      </div>
+    </section>
+
+    <section class="table-card">
+      <div class="eyebrow">Live Tape</div>
+      <h2>Latest 20 Trades</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Market</th>
+              <th>Side</th>
+              <th>Contracts</th>
+              <th>Yes Price</th>
+              <th>Dollar Notional</th>
+              <th>Liquidity</th>
+              <th>Whale</th>
+              <th>Link</th>
+            </tr>
+          </thead>
+          <tbody id="tradeTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const state = {
+      refreshTimer: null,
+      volumeChart: null,
+      signalChart: null,
+      lastExportPath: "",
+      baseUrl: "",
+      selectedMarketTicker: "",
+      marketMap: new Map(),
+      marketList: []
+    };
+
+    function getBaseUrl() {
+      const fieldValue = document.getElementById("apiBase").value.trim();
+      if (fieldValue) {
+        return fieldValue.replace(/\/$/, "");
+      }
+      return window.location.origin.replace(/\/$/, "");
+    }
+
+    function formatMoney(value) {
+      const number = Number(value || 0);
+      return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2 }).format(number);
+    }
+
+    function formatNumber(value) {
+      return new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(Number(value || 0));
+    }
+
+    function formatTime(value) {
+      if (!value) return "-";
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return value;
+      return date.toLocaleString();
+    }
+
+    function badgeClass(value) {
+      if (value === true || value === "true") return "badge badge-danger";
+      if (typeof value === "string" && value.includes("STRONG")) return "badge badge-danger";
+      if (typeof value === "string" && (value === "BUY" || value === "SELL")) return "badge badge-warn";
+      if (typeof value === "string" && value === "NEUTRAL") return "badge badge-neutral";
+      return "badge badge-good";
+    }
+
+    function escapeHtml(text) {
+      return String(text ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#39;");
+    }
+
+    function looksLikeTicker(text) {
+      return /^[A-Z0-9-]{8,}$/.test(String(text || ""));
+    }
+
+    function humanizeTicker(ticker) {
+      const raw = String(ticker || "");
+      if (!raw) return "Unknown market";
+      const parts = raw.split("-");
+      const prefix = parts[0] || raw;
+      const suffix = parts.slice(1).join(" ");
+      const prefixMap = {
+        KXBTCY: "Bitcoin upside range market",
+        KXBTCD: "Bitcoin intraday range market",
+        KXETHY: "Ethereum upside range market",
+        KXNBA: "NBA winner market",
+        KXNBAGAME: "NBA game market",
+        KXNBATOTAL: "NBA total points market",
+        KXNBASPREAD: "NBA spread market",
+        KXMLB: "MLB winner market",
+        KXMLBGAME: "MLB game market",
+        KXMLBTOTAL: "MLB total runs market",
+        KXPGA: "PGA golf market",
+        KXPGATOP10: "PGA top-10 market",
+        KXPGATOP20: "PGA top-20 market",
+        KXPRES: "US presidential market",
+        KXPRESNOMD: "US nomination market"
+      };
+      const readablePrefix = prefixMap[prefix] || `${prefix} market`;
+      return suffix ? `${readablePrefix} (${suffix})` : readablePrefix;
+    }
+
+    function displayMarketTitle(item) {
+      const title = String(item?.title || item?.market_title || "").trim();
+      const ticker = String(item?.ticker || item?.market_ticker || "").trim();
+      if (!title || title === ticker || looksLikeTicker(title)) {
+        return humanizeTicker(ticker || title);
+      }
+      return title;
+    }
+
+    function buildMarketPool(scanner, bot) {
+      const marketMap = new Map();
+      const ingest = (item) => {
+        if (!item) return;
+        const ticker = String(item.ticker || item.market_ticker || "").trim();
+        if (!ticker) return;
+        const existing = marketMap.get(ticker) || {};
+        const merged = {
+          ...existing,
+          ...item,
+          ticker,
+          title: item.title || item.market_title || existing.title || ticker,
+          market_url: item.market_url || existing.market_url || `https://kalshi.com/markets/${ticker}`,
+          liquidity_score: Number(item.liquidity_score ?? existing.liquidity_score ?? 0),
+          dollar_volume: Number(item.dollar_volume ?? item.dollar_notional ?? existing.dollar_volume ?? 0),
+          last_price_dollars: Number(item.last_price_dollars ?? item.yes_price_dollars ?? existing.last_price_dollars ?? 0),
+          category: item.category || existing.category || "other",
+          yes_bid_dollars: Number(item.yes_bid_dollars ?? existing.yes_bid_dollars ?? 0),
+          yes_ask_dollars: Number(item.yes_ask_dollars ?? existing.yes_ask_dollars ?? 0),
+          open_interest: Number(item.open_interest ?? existing.open_interest ?? 0),
+          close_time: item.close_time || existing.close_time || "",
+          is_whale: Boolean(item.is_whale || existing.is_whale)
+        };
+        merged.display_title = displayMarketTitle(merged);
+        marketMap.set(ticker, merged);
+      };
+
+      (scanner?.top_markets || []).forEach(ingest);
+      (scanner?.latest_trades || []).forEach(ingest);
+      (scanner?.whale_alerts || []).forEach(ingest);
+      (bot?.open_positions || []).forEach(ingest);
+
+      const marketList = Array.from(marketMap.values()).sort((a, b) => {
+        const volumeDiff = Number(b.dollar_volume || 0) - Number(a.dollar_volume || 0);
+        if (volumeDiff !== 0) return volumeDiff;
+        return Number(b.liquidity_score || 0) - Number(a.liquidity_score || 0);
+      });
+
+      state.marketMap = marketMap;
+      state.marketList = marketList;
+    }
+
+    function selectedMarket() {
+      return state.marketMap.get(state.selectedMarketTicker) || null;
+    }
+
+    function renderMarketSelector() {
+      const search = document.getElementById("marketSearch").value.trim().toLowerCase();
+      const select = document.getElementById("marketSelect");
+      const filtered = state.marketList.filter((market) => {
+        const haystack = [
+          market.display_title,
+          market.ticker,
+          market.category,
+          market.close_time
+        ].join(" ").toLowerCase();
+        return !search || haystack.includes(search);
+      });
+
+      if (!filtered.length) {
+        select.innerHTML = `<option value="">No markets match your search</option>`;
+        renderSelectedMarketCard(null);
+        return;
+      }
+
+      if (!state.selectedMarketTicker || !filtered.some((market) => market.ticker === state.selectedMarketTicker)) {
+        state.selectedMarketTicker = filtered[0].ticker;
+      }
+
+      select.innerHTML = filtered.slice(0, 200).map((market) => `
+        <option value="${escapeHtml(market.ticker)}" ${market.ticker === state.selectedMarketTicker ? "selected" : ""}>
+          ${escapeHtml(market.display_title)} | ${escapeHtml(market.ticker)}
+        </option>
+      `).join("");
+
+      renderSelectedMarketCard(selectedMarket());
+    }
+
+    function renderSelectedMarketCard(market) {
+      const container = document.getElementById("selectedMarketCard");
+      if (!market) {
+        container.innerHTML = `
+          <div class="selected-market-title">No market selected</div>
+          <div class="selected-market-meta">Try a different search term or wait for more markets to populate.</div>
+        `;
+        return;
+      }
+
+      const spread = Math.max(0, Number(market.yes_ask_dollars || 0) - Number(market.yes_bid_dollars || 0));
+      container.innerHTML = `
+        <div class="selected-market-title">${escapeHtml(market.display_title)}</div>
+        <div class="selected-market-meta">
+          ${escapeHtml(market.ticker)} | ${escapeHtml(market.category || "other")}<br>
+          ${market.close_time ? `Close: ${escapeHtml(market.close_time)}<br>` : ""}
+          ${market.market_url ? `<a href="${escapeHtml(market.market_url)}" target="_blank" rel="noopener noreferrer">Open this market on Kalshi</a>` : ""}
+        </div>
+        <div class="selected-market-stats">
+          <div class="selected-stat"><span>Last Yes Price</span><strong>${formatNumber(market.last_price_dollars)}</strong></div>
+          <div class="selected-stat"><span>Dollar Volume</span><strong>${formatMoney(market.dollar_volume)}</strong></div>
+          <div class="selected-stat"><span>Liquidity</span><strong>${formatNumber(market.liquidity_score)}</strong></div>
+          <div class="selected-stat"><span>Yes Bid</span><strong>${formatNumber(market.yes_bid_dollars)}</strong></div>
+          <div class="selected-stat"><span>Yes Ask</span><strong>${formatNumber(market.yes_ask_dollars)}</strong></div>
+          <div class="selected-stat"><span>Spread</span><strong>${formatNumber(spread)}</strong></div>
+        </div>
+      `;
+    }
+
+    async function fetchJson(path, options = {}) {
+      const response = await fetch(`${state.baseUrl}${path}`, {
+        headers: { "Content-Type": "application/json" },
+        ...options
+      });
+      if (!response.ok) {
+        throw new Error(`Request failed: ${response.status}`);
+      }
+      return response.json();
+    }
+
+    function updateHero(scanner, bot) {
+      document.getElementById("statusText").textContent = scanner?.config ? "Scanner connected" : "Scanner unavailable";
+      document.getElementById("heroTrades").textContent = formatNumber(scanner?.stats?.trades_seen || 0);
+      document.getElementById("heroWhales").textContent = formatNumber(scanner?.stats?.whale_trades || 0);
+      document.getElementById("heroPositions").textContent = formatNumber(bot?.open_positions?.length || 0);
+      document.getElementById("heroPnl").textContent = formatMoney(bot?.performance?.gross_pnl || 0);
+      document.getElementById("lastUpdatePill").textContent = `Last update: ${new Date().toLocaleTimeString()}`;
+      document.getElementById("profilePill").textContent = `Bot profile: ${bot?.profile || "scanner only"}`;
+    }
+
+    function updateMetrics(scanner, bot) {
+      const topLiquidity = (scanner?.top_markets || []).reduce((best, market) => Math.max(best, Number(market.liquidity_score || 0)), 0);
+      const mix = bot?.signal_mix || {};
+      const mixText = Object.keys(mix).length
+        ? Object.entries(mix).map(([key, value]) => `${key}:${value}`).join(" ")
+        : "No signals";
+
+      document.getElementById("metricLatestTrade").textContent = formatTime(scanner?.stats?.last_trade_at);
+      document.getElementById("metricReconnects").textContent = formatNumber(scanner?.stats?.reconnects || 0);
+      document.getElementById("metricLiquidity").textContent = formatNumber(topLiquidity);
+      document.getElementById("metricSignals").textContent = mixText;
+    }
+
+    function renderTopMarkets(markets) {
+      const container = document.getElementById("topMarkets");
+      if (!markets?.length) {
+        container.innerHTML = `<div class="list-item"><div><div class="list-title">No markets yet</div><div class="list-meta">Waiting for scanner data.</div></div></div>`;
+        return;
+      }
+
+      container.innerHTML = markets.map((market) => `
+        <div class="list-item">
+          <div>
+            <div class="list-title">${escapeHtml(displayMarketTitle(market))}</div>
+            <div class="list-meta">${escapeHtml(market.category)} | ${escapeHtml(market.ticker)}</div>
+          </div>
+          <div class="list-item-actions">
+            <div>${formatMoney(market.dollar_volume)}</div>
+            <div class="list-meta">liq ${formatNumber(market.liquidity_score)}</div>
+            <button class="text-button" data-market-select="${escapeHtml(market.ticker)}">Use</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderPositions(positions) {
+      const container = document.getElementById("positionsList");
+      if (!positions?.length) {
+        container.innerHTML = `<div class="list-item"><div><div class="list-title">No open positions</div><div class="list-meta">The bot is flat right now.</div></div></div>`;
+        return;
+      }
+
+      container.innerHTML = positions.map((position) => `
+        <div class="list-item">
+          <div>
+            <div class="list-title">${escapeHtml(displayMarketTitle(position))} <span class="${position.side === "yes" ? "good" : "warn"}">${escapeHtml(position.side.toUpperCase())}</span></div>
+            <div class="list-meta">${position.quantity} contracts | entry ${formatNumber(position.entry_price)}</div>
+          </div>
+          <div style="text-align:right;">
+            <div class="${Number(position.unrealized_pnl || 0) >= 0 ? "good" : "danger"}">${formatMoney(position.unrealized_pnl)}</div>
+            <div class="list-meta">tp ${formatNumber(position.take_profit)} / sl ${formatNumber(position.stop_loss)}</div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderTradeTable(trades) {
+      const body = document.getElementById("tradeTableBody");
+      if (!trades?.length) {
+        body.innerHTML = `<tr><td colspan="9">No trade data yet.</td></tr>`;
+        return;
+      }
+
+      body.innerHTML = trades.map((trade) => `
+        <tr>
+          <td>${formatTime(trade.created_at)}</td>
+          <td>
+            <strong>${escapeHtml(displayMarketTitle(trade))}</strong><br>
+            <span class="list-meta">${escapeHtml(trade.market_ticker)}</span>
+          </td>
+          <td><span class="${trade.taker_side === "yes" ? "good" : "warn"}">${escapeHtml(String(trade.taker_side).toUpperCase())}</span></td>
+          <td>${formatNumber(trade.count)}</td>
+          <td>${formatNumber(trade.yes_price_dollars)}</td>
+          <td>${formatMoney(trade.dollar_notional)}</td>
+          <td>${formatNumber(trade.liquidity_score)}</td>
+          <td><span class="${badgeClass(trade.is_whale)}">${trade.is_whale ? "WHALE" : "STANDARD"}</span></td>
+          <td><a href="${escapeHtml(trade.market_url)}" target="_blank" rel="noopener noreferrer">Open</a></td>
+        </tr>
+      `).join("");
+    }
+
+    function renderVolumeChart(volumeRows) {
+      const labels = volumeRows.map((row) => row.hour);
+      const data = volumeRows.map((row) => Number(row.dollar_volume || 0));
+      const ctx = document.getElementById("volumeChart").getContext("2d");
+      if (state.volumeChart) {
+        state.volumeChart.destroy();
+      }
+      state.volumeChart = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [{
+            label: "Dollar Volume",
+            data,
+            borderRadius: 10,
+            backgroundColor: "rgba(45, 212, 191, 0.75)",
+            borderColor: "rgba(45, 212, 191, 1)",
+            borderWidth: 1
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: "#dbeafe" } }
+          },
+          scales: {
+            x: {
+              ticks: { color: "#90a7be", maxRotation: 60, minRotation: 30 },
+              grid: { color: "rgba(255,255,255,0.04)" }
+            },
+            y: {
+              ticks: { color: "#90a7be" },
+              grid: { color: "rgba(255,255,255,0.05)" }
+            }
+          }
+        }
+      });
+    }
+
+    function renderSignalChart(signalMix) {
+      const labels = ["STRONG_BUY", "BUY", "NEUTRAL", "SELL", "STRONG_SELL"];
+      const data = labels.map((label) => Number(signalMix?.[label] || 0));
+      const ctx = document.getElementById("signalChart").getContext("2d");
+      if (state.signalChart) {
+        state.signalChart.destroy();
+      }
+      state.signalChart = new Chart(ctx, {
+        type: "doughnut",
+        data: {
+          labels,
+          datasets: [{
+            data,
+            backgroundColor: [
+              "rgba(34, 197, 94, 0.85)",
+              "rgba(74, 222, 128, 0.85)",
+              "rgba(148, 163, 184, 0.8)",
+              "rgba(251, 191, 36, 0.85)",
+              "rgba(251, 113, 133, 0.85)"
+            ],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: "bottom",
+              labels: { color: "#dbeafe", padding: 18 }
+            }
+          }
+        }
+      });
+    }
+
+    async function refreshDashboard() {
+      state.baseUrl = getBaseUrl();
+      try {
+        const payload = await fetchJson("/api/state");
+        const scanner = payload.scanner || {};
+        const bot = payload.bot || {};
+        buildMarketPool(scanner, bot);
+        updateHero(scanner, bot);
+        updateMetrics(scanner, bot);
+        renderTopMarkets(scanner.top_markets || []);
+        renderMarketSelector();
+        renderPositions(bot.open_positions || []);
+        renderTradeTable(scanner.latest_trades || []);
+        renderVolumeChart(scanner.volume_by_hour || []);
+        renderSignalChart(bot.signal_mix || {});
+
+        document.getElementById("scanInterval").value = scanner.config?.scan_interval || document.getElementById("scanInterval").value;
+        document.getElementById("volumeThreshold").value = scanner.config?.volume_threshold || document.getElementById("volumeThreshold").value;
+        document.getElementById("whaleThreshold").value = scanner.config?.whale_threshold || document.getElementById("whaleThreshold").value;
+      } catch (error) {
+        document.getElementById("statusText").textContent = `Dashboard disconnected: ${error.message}`;
+      }
+    }
+
+    async function startScanner() {
+      state.baseUrl = getBaseUrl();
+      await fetchJson("/api/control/start", { method: "POST" });
+      await refreshDashboard();
+    }
+
+    async function stopScanner() {
+      state.baseUrl = getBaseUrl();
+      await fetchJson("/api/control/stop", { method: "POST" });
+      await refreshDashboard();
+    }
+
+    async function applyConfig() {
+      state.baseUrl = getBaseUrl();
+      const payload = {
+        scan_interval: Number(document.getElementById("scanInterval").value || 15),
+        volume_threshold: Number(document.getElementById("volumeThreshold").value || 1000),
+        whale_threshold: Number(document.getElementById("whaleThreshold").value || 2500)
+      };
+      await fetchJson("/api/control/config", {
+        method: "POST",
+        body: JSON.stringify(payload)
+      });
+      await refreshDashboard();
+    }
+
+    async function downloadCsv() {
+      state.baseUrl = getBaseUrl();
+      const result = await fetchJson("/api/export/csv");
+      state.lastExportPath = result.path || "";
+      document.getElementById("exportPill").textContent = state.lastExportPath ? `Exported: ${state.lastExportPath}` : "Export completed";
+    }
+
+    function bindControls() {
+      document.getElementById("startBtn").addEventListener("click", () => startScanner().catch(console.error));
+      document.getElementById("stopBtn").addEventListener("click", () => stopScanner().catch(console.error));
+      document.getElementById("saveConfigBtn").addEventListener("click", () => applyConfig().catch(console.error));
+      document.getElementById("downloadBtn").addEventListener("click", () => downloadCsv().catch(console.error));
+      document.getElementById("autoRefresh").addEventListener("change", resetAutoRefresh);
+      document.getElementById("apiBase").addEventListener("change", () => refreshDashboard().catch(console.error));
+      document.getElementById("marketSearch").addEventListener("input", renderMarketSelector);
+      document.getElementById("marketSelect").addEventListener("change", (event) => {
+        state.selectedMarketTicker = event.target.value;
+        renderSelectedMarketCard(selectedMarket());
+      });
+      document.getElementById("clearMarketSearch").addEventListener("click", () => {
+        document.getElementById("marketSearch").value = "";
+        renderMarketSelector();
+      });
+      document.getElementById("openSelectedMarket").addEventListener("click", () => {
+        const market = selectedMarket();
+        if (market?.market_url) {
+          window.open(market.market_url, "_blank", "noopener,noreferrer");
+        }
+      });
+      document.getElementById("copyTickerBtn").addEventListener("click", async () => {
+        const market = selectedMarket();
+        if (!market?.ticker) return;
+        try {
+          await navigator.clipboard.writeText(market.ticker);
+        } catch (error) {
+          console.error(error);
+        }
+      });
+      document.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-market-select]");
+        if (!button) return;
+        state.selectedMarketTicker = button.getAttribute("data-market-select") || "";
+        renderMarketSelector();
+      });
+    }
+
+    function resetAutoRefresh() {
+      if (state.refreshTimer) {
+        clearInterval(state.refreshTimer);
+      }
+      const everyMs = Number(document.getElementById("autoRefresh").value || 5000);
+      state.refreshTimer = setInterval(() => refreshDashboard().catch(console.error), everyMs);
+    }
+
+    bindControls();
+    resetAutoRefresh();
+    refreshDashboard().catch(console.error);
+  </script>
+</body>
+</html>
