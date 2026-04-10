@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Kalshi Volume Scanner</title>
+  <title>Kalshi Crypto Scanner</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
     :root {
@@ -474,11 +474,11 @@
   <div class="shell">
     <section class="hero">
       <div class="hero-card">
-        <div class="eyebrow">Kalshi Volume Scanner</div>
-        <h1>Track whale flow, rank active markets, and turn live prints into executable signals.</h1>
+        <div class="eyebrow">Kalshi Crypto Scanner</div>
+        <h1>Track crypto whale flow, rank short-term Kalshi crypto markets, and validate live setups faster.</h1>
         <p class="subtitle">
-          This dashboard reads the scanner API in real time, highlights large directional trades, surfaces liquidity leaders,
-          and gives you one place to start, stop, tune, and export the system from a VPS.
+          This dashboard is focused on crypto-only Kalshi markets. It filters out non-crypto noise, highlights whale-like flow,
+          surfaces the most actionable crypto contracts, and gives you one place to monitor and validate setups from your VPS.
         </p>
 
         <div class="control-grid">
@@ -531,15 +531,15 @@
         <div class="status-pill"><span class="status-dot"></span><span id="statusText">Scanner status unknown</span></div>
         <div class="mini-stat-grid">
           <div>
-            <div class="metric-label">Trades Seen</div>
+        <div class="metric-label">Crypto Trades Seen</div>
             <div class="metric-value" id="heroTrades">0</div>
           </div>
           <div>
-            <div class="metric-label">Whale Trades</div>
+        <div class="metric-label">Crypto Whales</div>
             <div class="metric-value" id="heroWhales">0</div>
           </div>
           <div>
-            <div class="metric-label">Open Positions</div>
+        <div class="metric-label">Crypto Positions</div>
             <div class="metric-value" id="heroPositions">0</div>
           </div>
           <div>
@@ -559,7 +559,7 @@
 
     <section class="metric-grid">
       <div class="metric">
-        <div class="metric-label">Latest Trade Timestamp</div>
+        <div class="metric-label">Latest Crypto Trade</div>
         <div class="metric-value" id="metricLatestTrade">-</div>
         <div class="metric-subtle">Most recent message processed from the live stream.</div>
       </div>
@@ -569,7 +569,7 @@
         <div class="metric-subtle">Useful for diagnosing API or network instability.</div>
       </div>
       <div class="metric">
-        <div class="metric-label">Top Liquidity Score</div>
+        <div class="metric-label">Top Crypto Liquidity</div>
         <div class="metric-value" id="metricLiquidity">0</div>
         <div class="metric-subtle">Highest score among visible whale-active markets.</div>
       </div>
@@ -582,66 +582,66 @@
 
     <section class="selector-grid">
       <div class="panel">
-        <div class="eyebrow">Market Selector</div>
-        <h2>Choose a Market to Inspect</h2>
+        <div class="eyebrow">Crypto Selector</div>
+        <h2>Choose a Crypto Market to Inspect</h2>
         <div class="market-picker">
           <div class="market-search-row">
-            <input id="marketSearch" type="text" placeholder="Search by ticker, title, category, date or strike">
+            <input id="marketSearch" type="text" placeholder="Search crypto markets by ticker, title, expiry, strike">
             <button id="clearMarketSearch">Clear</button>
           </div>
           <select id="marketSelect">
             <option value="">Waiting for markets...</option>
           </select>
           <div class="market-actions">
-            <button class="btn-primary" id="openSelectedMarket">Open Market</button>
+            <button class="btn-primary" id="openSelectedMarket">Open Event Details</button>
             <button id="copyTickerBtn">Copy Ticker</button>
           </div>
         </div>
       </div>
 
       <div class="panel">
-        <div class="eyebrow">Selected Market</div>
-        <h2>Market Details</h2>
+        <div class="eyebrow">Selected Crypto Market</div>
+        <h2>Crypto Market Details</h2>
         <div class="selected-market" id="selectedMarketCard">
           <div class="selected-market-title">No market selected yet</div>
-          <div class="selected-market-meta">Pick one from the list or from Top Markets to see a readable summary and quick actions.</div>
+          <div class="selected-market-meta">Pick one from the crypto list or from Crypto Whales to see a readable summary and quick actions.</div>
         </div>
       </div>
     </section>
 
     <section class="panel-grid">
       <div class="panel">
-        <div class="eyebrow">Flow Analytics</div>
-        <h2>Volume by Hour</h2>
+        <div class="eyebrow">Crypto Flow</div>
+        <h2>Crypto Volume by Hour</h2>
         <div class="chart-shell"><canvas id="volumeChart"></canvas></div>
         <div class="footer-note">Each bar represents aggregated dollar notional from the scanner's current runtime window.</div>
       </div>
 
       <div class="panel">
-        <div class="eyebrow">Whale Radar</div>
-        <h2>Top Markets by Whale Activity</h2>
+        <div class="eyebrow">Crypto Whales</div>
+        <h2>Top Crypto Markets by Whale Activity</h2>
         <div class="list" id="topMarkets"></div>
       </div>
     </section>
 
     <section class="panel-grid">
       <div class="panel">
-        <div class="eyebrow">Execution View</div>
-        <h2>Signal Distribution</h2>
+        <div class="eyebrow">Crypto Signals</div>
+        <h2>Crypto Signal Distribution</h2>
         <div class="chart-shell"><canvas id="signalChart"></canvas></div>
         <div class="footer-note">Buy and sell conviction levels are grouped from the bot's recent signal memory.</div>
       </div>
 
       <div class="panel">
-        <div class="eyebrow">Position Monitor</div>
-        <h2>Open Positions</h2>
+        <div class="eyebrow">Crypto Positions</div>
+        <h2>Open Crypto Positions</h2>
         <div class="list" id="positionsList"></div>
       </div>
     </section>
 
     <section class="table-card">
-      <div class="eyebrow">Live Tape</div>
-      <h2>Latest 20 Trades</h2>
+      <div class="eyebrow">Crypto Tape</div>
+      <h2>Latest 20 Crypto Trades</h2>
       <div class="table-wrap">
         <table>
           <thead>
@@ -802,10 +802,17 @@
       return state.marketMap.get(state.selectedMarketTicker) || null;
     }
 
+    function onlyCrypto(items) {
+      return (items || []).filter((item) => String(item?.category || "").toLowerCase() === "crypto");
+    }
+
     function renderMarketSelector() {
       const search = document.getElementById("marketSearch").value.trim().toLowerCase();
       const select = document.getElementById("marketSelect");
       const filtered = state.marketList.filter((market) => {
+        if (String(market.category || "").toLowerCase() !== "crypto") {
+          return false;
+        }
         const haystack = [
           market.display_title,
           market.ticker,
@@ -839,7 +846,7 @@
       if (!market) {
         container.innerHTML = `
           <div class="selected-market-title">No market selected</div>
-          <div class="selected-market-meta">Try a different search term or wait for more markets to populate.</div>
+          <div class="selected-market-meta">Try a different search term or wait for more crypto markets to populate.</div>
         `;
         return;
       }
@@ -850,7 +857,7 @@
         <div class="selected-market-meta">
           ${escapeHtml(market.ticker)} | ${escapeHtml(market.category || "other")}<br>
           ${market.close_time ? `Close: ${escapeHtml(market.close_time)}<br>` : ""}
-          ${market.market_url ? `<a href="${escapeHtml(market.market_url)}" target="_blank" rel="noopener noreferrer">Open this market on Kalshi</a>` : ""}
+          ${market.market_url ? `<a href="${escapeHtml(market.market_url)}" target="_blank" rel="noopener noreferrer">Open event details via Kalshi API</a>` : ""}
         </div>
         <div class="selected-market-stats">
           <div class="selected-stat"><span>Last Yes Price</span><strong>${formatNumber(market.last_price_dollars)}</strong></div>
@@ -875,18 +882,22 @@
     }
 
     function updateHero(scanner, bot) {
-      document.getElementById("statusText").textContent = scanner?.config ? "Scanner connected" : "Scanner unavailable";
-      document.getElementById("heroTrades").textContent = formatNumber(scanner?.stats?.trades_seen || 0);
-      document.getElementById("heroWhales").textContent = formatNumber(scanner?.stats?.whale_trades || 0);
-      document.getElementById("heroPositions").textContent = formatNumber(bot?.open_positions?.length || 0);
+      const cryptoTrades = onlyCrypto(scanner?.latest_trades || []);
+      const cryptoWhales = cryptoTrades.filter((trade) => Boolean(trade.is_whale));
+      const cryptoPositions = onlyCrypto(bot?.open_positions || []);
+      document.getElementById("statusText").textContent = scanner?.config ? "Crypto scanner connected" : "Scanner unavailable";
+      document.getElementById("heroTrades").textContent = formatNumber(cryptoTrades.length);
+      document.getElementById("heroWhales").textContent = formatNumber(cryptoWhales.length);
+      document.getElementById("heroPositions").textContent = formatNumber(cryptoPositions.length);
       document.getElementById("heroPnl").textContent = formatMoney(bot?.performance?.gross_pnl || 0);
       document.getElementById("lastUpdatePill").textContent = `Last update: ${new Date().toLocaleTimeString()}`;
       document.getElementById("profilePill").textContent = `Bot profile: ${bot?.profile || "scanner only"}`;
     }
 
     function updateMetrics(scanner, bot) {
-      const topLiquidity = (scanner?.top_markets || []).reduce((best, market) => Math.max(best, Number(market.liquidity_score || 0)), 0);
-      const mix = bot?.signal_mix || {};
+      const cryptoMarkets = onlyCrypto(scanner?.top_markets || []);
+      const topLiquidity = cryptoMarkets.reduce((best, market) => Math.max(best, Number(market.liquidity_score || 0)), 0);
+      const mix = bot?.crypto_signal_mix || {};
       const mixText = Object.keys(mix).length
         ? Object.entries(mix).map(([key, value]) => `${key}:${value}`).join(" ")
         : "No signals";
@@ -899,12 +910,13 @@
 
     function renderTopMarkets(markets) {
       const container = document.getElementById("topMarkets");
-      if (!markets?.length) {
-        container.innerHTML = `<div class="list-item"><div><div class="list-title">No markets yet</div><div class="list-meta">Waiting for scanner data.</div></div></div>`;
+      const cryptoMarkets = onlyCrypto(markets);
+      if (!cryptoMarkets?.length) {
+        container.innerHTML = `<div class="list-item"><div><div class="list-title">No crypto markets yet</div><div class="list-meta">Waiting for crypto scanner data.</div></div></div>`;
         return;
       }
 
-      container.innerHTML = markets.map((market) => `
+      container.innerHTML = cryptoMarkets.map((market) => `
         <div class="list-item">
           <div>
             <div class="list-title">${escapeHtml(displayMarketTitle(market))}</div>
@@ -921,12 +933,13 @@
 
     function renderPositions(positions) {
       const container = document.getElementById("positionsList");
-      if (!positions?.length) {
-        container.innerHTML = `<div class="list-item"><div><div class="list-title">No open positions</div><div class="list-meta">The bot is flat right now.</div></div></div>`;
+      const cryptoPositions = onlyCrypto(positions);
+      if (!cryptoPositions?.length) {
+        container.innerHTML = `<div class="list-item"><div><div class="list-title">No open crypto positions</div><div class="list-meta">The bot is flat on crypto right now.</div></div></div>`;
         return;
       }
 
-      container.innerHTML = positions.map((position) => `
+      container.innerHTML = cryptoPositions.map((position) => `
         <div class="list-item">
           <div>
             <div class="list-title">${escapeHtml(displayMarketTitle(position))} <span class="${position.side === "yes" ? "good" : "warn"}">${escapeHtml(position.side.toUpperCase())}</span></div>
@@ -942,12 +955,13 @@
 
     function renderTradeTable(trades) {
       const body = document.getElementById("tradeTableBody");
-      if (!trades?.length) {
-        body.innerHTML = `<tr><td colspan="9">No trade data yet.</td></tr>`;
+      const cryptoTrades = onlyCrypto(trades);
+      if (!cryptoTrades?.length) {
+        body.innerHTML = `<tr><td colspan="9">No crypto trade data yet.</td></tr>`;
         return;
       }
 
-      body.innerHTML = trades.map((trade) => `
+      body.innerHTML = cryptoTrades.map((trade) => `
         <tr>
           <td>${formatTime(trade.created_at)}</td>
           <td>
@@ -960,7 +974,7 @@
           <td>${formatMoney(trade.dollar_notional)}</td>
           <td>${formatNumber(trade.liquidity_score)}</td>
           <td><span class="${badgeClass(trade.is_whale)}">${trade.is_whale ? "WHALE" : "STANDARD"}</span></td>
-          <td><a href="${escapeHtml(trade.market_url)}" target="_blank" rel="noopener noreferrer">Open</a></td>
+          <td><a href="${escapeHtml(trade.market_url)}" target="_blank" rel="noopener noreferrer">Details</a></td>
         </tr>
       `).join("");
     }
@@ -1054,8 +1068,8 @@
         renderMarketSelector();
         renderPositions(bot.open_positions || []);
         renderTradeTable(scanner.latest_trades || []);
-        renderVolumeChart(scanner.volume_by_hour || []);
-        renderSignalChart(bot.signal_mix || {});
+        renderVolumeChart(scanner.crypto_volume_by_hour || []);
+        renderSignalChart(bot.crypto_signal_mix || {});
 
         document.getElementById("scanInterval").value = scanner.config?.scan_interval || document.getElementById("scanInterval").value;
         document.getElementById("volumeThreshold").value = scanner.config?.volume_threshold || document.getElementById("volumeThreshold").value;

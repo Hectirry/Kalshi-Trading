@@ -27,6 +27,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Deque, Optional
 
+from crypto_agent import CryptoTradeAgent
 from kalshi_volume_scanner import (
     DEFAULT_BASE_URL,
     DEFAULT_WS_URL,
@@ -59,6 +60,10 @@ class TradingSignal:
     whale_intensity: float
     recommended_side: str
     notes: list[str]
+    size_multiplier: float = 1.0
+    llm_action: str = ""
+    llm_reason: str = ""
+    llm_confidence: float = 0.0
     created_at: str = field(default_factory=lambda: utc_now().isoformat())
 
 
@@ -164,6 +169,7 @@ class WhaleFollowingBot:
         self.positions: dict[str, Position] = {}
         self.market_signal_memory: dict[str, Deque[Trade]] = {}
         self.performance = PerformanceSnapshot()
+        self.crypto_agent = CryptoTradeAgent(config, output_dir=output_dir)
         self._risk_loop_task: asyncio.Task[None] | None = None
         self._running = False
 
@@ -180,8 +186,24 @@ class WhaleFollowingBot:
         if signal is None:
             return
 
+        market = self.scanner.markets.get(trade.market_ticker)
+        agent_decision = await self.crypto_agent.evaluate(trade, signal, market)
+        signal.llm_action = agent_decision.action
+        signal.llm_reason = agent_decision.reason
+        signal.llm_confidence = agent_decision.confidence
         self.signal_history.appendleft(signal)
         self._append_jsonl(self.log_dir / "signals.jsonl", asdict(signal))
+
+        if agent_decision.action == "SKIP":
+            self.logger.info("Crypto agent skipped %s: %s", trade.market_ticker, agent_decision.reason)
+            return
+        if agent_decision.action == "WAIT":
+            self.logger.info("Crypto agent deferred %s: %s", trade.market_ticker, agent_decision.reason)
+            return
+        if agent_decision.action == "REDUCE_SIZE":
+            signal.size_multiplier = max(0.1, min(1.0, agent_decision.size_multiplier or 0.5))
+        elif agent_decision.action == "EXECUTE":
+            signal.size_multiplier = max(0.1, agent_decision.size_multiplier or 1.0)
 
         if not self.auto_execute:
             return
@@ -259,7 +281,10 @@ class WhaleFollowingBot:
             "STRONG_SELL": 1.6,
         }.get(signal.rating, 0.0)
         confidence_boost = 0.6 + signal.confidence
-        target_dollars = min(self.max_position_dollars, base_dollars * size_multiplier * confidence_boost)
+        target_dollars = min(
+            self.max_position_dollars,
+            base_dollars * size_multiplier * confidence_boost * max(0.1, signal.size_multiplier),
+        )
         if reference_price <= 0:
             return 0
         quantity = int(max(0, math.floor(target_dollars / reference_price)))
@@ -466,10 +491,31 @@ class WhaleFollowingBot:
 
     def dashboard_summary(self) -> dict[str, Any]:
         """Return a compact dashboard payload."""
-        open_positions = [asdict(position) for position in self.positions.values() if position.status == "OPEN"]
-        recent_signals = [asdict(signal) for signal in list(self.signal_history)[:12]]
+        open_positions: list[dict[str, Any]] = []
+        for position in self.positions.values():
+            if position.status != "OPEN":
+                continue
+            market = self.scanner.markets.get(position.market_ticker)
+            position_record = asdict(position)
+            position_record["category"] = market.category if market else "other"
+            position_record["market_title"] = market.title if market else position.market_ticker
+            position_record["market_url"] = market.market_url if market else ""
+            open_positions.append(position_record)
+
+        recent_signals: list[dict[str, Any]] = []
+        for signal in list(self.signal_history)[:12]:
+            signal_record = asdict(signal)
+            market = self.scanner.markets.get(signal.market_ticker)
+            signal_record["category"] = market.category if market else "other"
+            recent_signals.append(signal_record)
+
         recent_executions = [asdict(execution) for execution in list(self.execution_history)[:12]]
         ratings = Counter(signal.rating for signal in self.signal_history)
+        crypto_ratings = Counter(
+            signal.rating
+            for signal in self.signal_history
+            if (self.scanner.markets.get(signal.market_ticker) and self.scanner.markets[signal.market_ticker].category == "crypto")
+        )
         return {
             "profile": self.profile_name,
             "paper_trading": self.paper_trading,
@@ -478,6 +524,7 @@ class WhaleFollowingBot:
             "recent_signals": recent_signals,
             "recent_executions": recent_executions,
             "signal_mix": dict(ratings),
+            "crypto_signal_mix": dict(crypto_ratings),
         }
 
     async def write_report(self) -> Path:

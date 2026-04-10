@@ -2,7 +2,13 @@
 
 This subsystem now lives in its own workspace folder:
 
-`/root/clawtrading-one/kalshi_vps_system`
+`/root/Kalshi Trading`
+
+Recommended GitHub repository name:
+
+`Kalshi-Trading`
+
+GitHub does not allow spaces in repository names, so use `Kalshi-Trading` as the remote repo name even though the VPS folder is named `Kalshi Trading`.
 
 This repository now includes a standalone Kalshi market-monitoring and whale-following subsystem built for VPS deployment. It is designed to run 24/7, stream or poll Kalshi market activity, identify large directional trades, rank markets by liquidity and whale flow, generate structured trading signals, and optionally place trades through Kalshi's authenticated trading API.
 
@@ -136,7 +142,7 @@ The market URL template in `config.json` is configurable because public frontend
 Run:
 
 ```bash
-cd /root/clawtrading-one/kalshi_vps_system
+cd "/root/Kalshi Trading"
 chmod +x setup.sh
 ./setup.sh
 ```
@@ -171,22 +177,33 @@ You can also store them in `.env.kalshi`, which `setup.sh` creates.
 ### Scanner Only
 
 ```bash
-cd /root/clawtrading-one/kalshi_vps_system
+cd "/root/Kalshi Trading"
 source .venv-kalshi/bin/activate
+set -a
+source .env.kalshi
+set +a
 python kalshi_volume_scanner.py --config config.json --serve-api --dashboard kalshi_scanner_dashboard.html
 ```
 
 ### Scanner And Bot Together
 
 ```bash
-cd /root/clawtrading-one/kalshi_vps_system
+cd "/root/Kalshi Trading"
 source .venv-kalshi/bin/activate
+set -a
+source .env.kalshi
+set +a
 python whale_following_bot.py --config config.json --serve-api --dashboard kalshi_scanner_dashboard.html
 ```
 
 ### Smoke Test
 
 ```bash
+cd "/root/Kalshi Trading"
+source .venv-kalshi/bin/activate
+set -a
+source .env.kalshi
+set +a
 python kalshi_volume_scanner.py --config config.json --once --once-sleep 20
 python whale_following_bot.py --config config.json --once --once-sleep 30
 ```
@@ -348,7 +365,7 @@ Recommended rollout:
 ### Minimal Layout
 
 ```text
-/opt/kalshi-scanner/
+/root/Kalshi Trading/
   config.json
   .env.kalshi
   kalshi_volume_scanner.py
@@ -368,10 +385,10 @@ After=network.target
 
 [Service]
 Type=simple
-User=ubuntu
-WorkingDirectory=/opt/kalshi-scanner
-EnvironmentFile=/opt/kalshi-scanner/.env.kalshi
-ExecStart=/opt/kalshi-scanner/.venv-kalshi/bin/python /opt/kalshi-scanner/whale_following_bot.py --config /opt/kalshi-scanner/config.json --serve-api --dashboard /opt/kalshi-scanner/kalshi_scanner_dashboard.html
+User=root
+WorkingDirectory=/root/Kalshi Trading
+EnvironmentFile=/root/Kalshi Trading/.env.kalshi
+ExecStart=/root/Kalshi Trading/.venv-kalshi/bin/python /root/Kalshi Trading/whale_following_bot.py --config /root/Kalshi Trading/config.json --serve-api --dashboard /root/Kalshi Trading/kalshi_scanner_dashboard.html
 Restart=always
 RestartSec=5
 
@@ -551,3 +568,17 @@ Official Kalshi documentation used during implementation:
 - https://docs.kalshi.com/fix/index
 
 Where the code makes an inference rather than using an explicit spec, the main example is the default public market URL template in `config.json`.
+
+## GitHub Publish
+
+Use a GitHub repo name without spaces, for example:
+
+`Kalshi-Trading`
+
+From the VPS:
+
+```bash
+cd "/root/Kalshi Trading"
+git remote add origin https://github.com/Hectirry/Kalshi-Trading.git
+git push -u origin main
+```

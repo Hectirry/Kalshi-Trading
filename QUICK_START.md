@@ -4,12 +4,12 @@ This guide gets the Kalshi scanner running on a VPS in a few minutes.
 
 Working folder:
 
-`/root/clawtrading-one/kalshi_vps_system`
+`/root/Kalshi Trading`
 
 ## 1. Install
 
 ```bash
-cd /root/clawtrading-one/kalshi_vps_system
+cd "/root/Kalshi Trading"
 chmod +x setup.sh
 ./setup.sh
 ```
@@ -31,13 +31,17 @@ KALSHI_API_KEY_ID=your_api_key_id
 KALSHI_PRIVATE_KEY_PATH=/secure/path/to/private_key.pem
 KALSHI_BASE_URL=https://demo-api.kalshi.co/trade-api/v2
 KALSHI_WS_URL=wss://demo-api.kalshi.co/trade-api/ws/v2
+OPENROUTER_API_KEY=your_openrouter_api_key
 ```
 
 Keep the key file outside the repo if possible.
 
+OpenRouter is optional, but it is now supported by the crypto agent. If `OPENROUTER_API_KEY` is present and `llm_agent.enabled` is `true` in `config.json`, the bot can use OpenRouter as an advisory validator.
+
 ## 3. Start The Scanner
 
 ```bash
+cd "/root/Kalshi Trading"
 source .venv-kalshi/bin/activate
 set -a
 source .env.kalshi
@@ -48,7 +52,7 @@ python kalshi_volume_scanner.py --config config.json --serve-api --dashboard kal
 Open:
 
 ```text
-http://YOUR_VPS_IP:8010
+http://187.124.179.88:8010
 ```
 
 ## 4. Start Scanner + Bot
@@ -56,12 +60,15 @@ http://YOUR_VPS_IP:8010
 Paper mode is enabled by default in `config.json`.
 
 ```bash
+cd "/root/Kalshi Trading"
 source .venv-kalshi/bin/activate
 set -a
 source .env.kalshi
 set +a
 python whale_following_bot.py --config config.json --serve-api --dashboard kalshi_scanner_dashboard.html
 ```
+
+This is the main command if you want the dashboard plus the whale-following bot plus the optional OpenRouter crypto agent.
 
 ## 5. Quick Checks
 
@@ -70,6 +77,7 @@ python whale_following_bot.py --config config.json --serve-api --dashboard kalsh
 - top markets list updates
 - `kalshi_runtime/logs/trades.jsonl` grows
 - `kalshi_runtime/snapshots/scanner_state.json` updates
+- `kalshi_runtime/logs/llm_decisions.jsonl` starts growing if OpenRouter is enabled and candidates pass the prefilters
 
 ## Default Runtime Files
 
@@ -85,13 +93,62 @@ python whale_following_bot.py --config config.json --serve-api --dashboard kalsh
 Smoke test:
 
 ```bash
+cd "/root/Kalshi Trading"
+source .venv-kalshi/bin/activate
+set -a
+source .env.kalshi
+set +a
 python kalshi_volume_scanner.py --config config.json --once --once-sleep 20
 ```
 
 Bot smoke test:
 
 ```bash
+cd "/root/Kalshi Trading"
+source .venv-kalshi/bin/activate
+set -a
+source .env.kalshi
+set +a
 python whale_following_bot.py --config config.json --once --once-sleep 30
+```
+
+## Port Already In Use
+
+If you see this error:
+
+```text
+OSError: [Errno 98] address already in use
+```
+
+it means another scanner or bot is already running on port `8010`.
+
+Check what is listening:
+
+```bash
+ss -ltnp | rg ':8010'
+```
+
+If you want to stop the old process:
+
+```bash
+kill <PID>
+```
+
+Or start a new instance on another port:
+
+```bash
+cd "/root/Kalshi Trading"
+source .venv-kalshi/bin/activate
+set -a
+source .env.kalshi
+set +a
+python whale_following_bot.py --config config.json --serve-api --dashboard kalshi_scanner_dashboard.html --port 8011
+```
+
+Then open:
+
+```text
+http://187.124.179.88:8011
 ```
 
 ## Preset Examples
@@ -127,7 +184,7 @@ Use scanner only:
 
 Recommended:
 
-- `python kalshi_volume_scanner.py --serve-api`
+- `cd "/root/Kalshi Trading" && source .venv-kalshi/bin/activate && set -a && source .env.kalshi && set +a && python kalshi_volume_scanner.py --config config.json --serve-api --dashboard kalshi_scanner_dashboard.html`
 
 ### Case 2: Paper Trading Validation
 
@@ -139,7 +196,7 @@ Use scanner plus bot:
 
 Recommended:
 
-- `python whale_following_bot.py --serve-api`
+- `cd "/root/Kalshi Trading" && source .venv-kalshi/bin/activate && set -a && source .env.kalshi && set +a && python whale_following_bot.py --config config.json --serve-api --dashboard kalshi_scanner_dashboard.html`
 
 ### Case 3: High-Threshold Whale Focus
 
@@ -179,6 +236,18 @@ Check:
 ### Orders not executing
 
 By default, the bot runs in paper mode. If you switch to live mode, verify your account permissions and order semantics first.
+
+### OpenRouter not being used
+
+Check:
+
+- `OPENROUTER_API_KEY` is present in `.env.kalshi`
+- `llm_agent.enabled` is `true` in `config.json`
+- the market candidate passed the local prefilters
+
+Look here:
+
+- `kalshi_runtime/logs/llm_decisions.jsonl`
 
 ## Safer First Run
 

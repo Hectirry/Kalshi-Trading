@@ -43,7 +43,7 @@ from cryptography.hazmat.primitives.asymmetric import padding
 UTC = timezone.utc
 DEFAULT_BASE_URL = "https://demo-api.kalshi.co/trade-api/v2"
 DEFAULT_WS_URL = "wss://demo-api.kalshi.co/trade-api/ws/v2"
-DEFAULT_MARKET_URL_TEMPLATE = "https://kalshi.com/markets/{ticker}"
+DEFAULT_MARKET_URL_TEMPLATE = "https://api.elections.kalshi.com/trade-api/v2/events/{event_ticker}"
 SCAN_MIN_INTERVAL = 10
 SCAN_MAX_INTERVAL = 300
 
@@ -90,6 +90,7 @@ class Trade:
 
     trade_id: str
     market_ticker: str
+    event_ticker: str
     market_title: str
     yes_price_dollars: float
     no_price_dollars: float
@@ -110,6 +111,7 @@ class Market:
     """Normalized representation of a Kalshi market."""
 
     ticker: str
+    event_ticker: str
     title: str
     category: str
     status: str
@@ -133,6 +135,7 @@ class WhaleAlert:
 
     trade_id: str
     market_ticker: str
+    event_ticker: str
     title: str
     dollar_notional: float
     whale_score: float
@@ -343,12 +346,16 @@ class VolumeScanner:
         self.snapshot_limit = int(scanner_cfg.get("snapshot_trade_limit", 500))
         self.max_markets = int(scanner_cfg.get("max_markets", 2000))
         self.market_url_template = config.get("output", {}).get("market_url_template", DEFAULT_MARKET_URL_TEMPLATE)
+        self.relative_whale_percentile = float(scanner_cfg.get("relative_whale_percentile", 99))
+        self.min_relative_whale_samples = int(scanner_cfg.get("min_relative_whale_samples", 250))
 
         self.trade_history: Deque[Trade] = deque(maxlen=max(500, self.snapshot_limit))
         self.whale_alerts: Deque[WhaleAlert] = deque(maxlen=250)
         self.markets: dict[str, Market] = {}
         self.recent_market_volume: dict[str, Deque[float]] = {}
+        self.recent_trade_notionals: Deque[float] = deque(maxlen=5000)
         self.volume_by_hour: Counter[str] = Counter()
+        self.crypto_volume_by_hour: Counter[str] = Counter()
         self.trade_callbacks: list[Callable[[Trade], Awaitable[None] | None]] = []
         self.stats = ScannerStatistics()
 
@@ -362,9 +369,20 @@ class VolumeScanner:
         """Register a callback invoked after each normalized trade."""
         self.trade_callbacks.append(callback)
 
-    def market_url(self, ticker: str) -> str:
-        """Return a clickable market URL."""
-        return self.market_url_template.format(ticker=ticker)
+    def market_url(self, ticker: str, event_ticker: str = "") -> str:
+        """Return a clickable market or event URL.
+
+        The public Kalshi website routing is not stable enough to derive safely from
+        the market ticker alone. We prefer the public event API URL when an
+        ``event_ticker`` is available because it is stable and directly inspectable.
+        """
+        if "{event_ticker}" in self.market_url_template and event_ticker:
+            return self.market_url_template.format(ticker=ticker, event_ticker=event_ticker)
+        if "{ticker}" in self.market_url_template:
+            return self.market_url_template.format(ticker=ticker, event_ticker=event_ticker)
+        if event_ticker:
+            return f"https://api.elections.kalshi.com/trade-api/v2/events/{event_ticker}"
+        return f"https://api.elections.kalshi.com/trade-api/v2/markets/{ticker}"
 
     def classify_category(self, market_title: str, ticker: str) -> str:
         """Infer a broad category from title and ticker."""
@@ -397,6 +415,7 @@ class VolumeScanner:
         category = self.classify_category(title, ticker)
         return Market(
             ticker=ticker,
+            event_ticker=str(raw_market.get("event_ticker", "")),
             title=title,
             category=category,
             status=str(raw_market.get("status", "")),
@@ -410,9 +429,35 @@ class VolumeScanner:
             no_ask_dollars=float(raw_market.get("no_ask_dollars") or raw_market.get("no_ask") or 0),
             last_price_dollars=float(raw_market.get("last_price_dollars") or raw_market.get("price_dollars") or 0),
             liquidity_score=self.compute_liquidity_score(raw_market),
-            market_url=self.market_url(ticker),
+            market_url=self.market_url(ticker, str(raw_market.get("event_ticker", ""))),
             last_updated=utc_now().isoformat(),
         )
+
+    def _percentile(self, values: Iterable[float], percentile: float) -> float:
+        """Return a simple percentile without third-party dependencies."""
+        data = sorted(float(value) for value in values)
+        if not data:
+            return 0.0
+        if len(data) == 1:
+            return data[0]
+        rank = max(0.0, min(100.0, percentile)) / 100.0 * (len(data) - 1)
+        lower = int(rank)
+        upper = min(lower + 1, len(data) - 1)
+        weight = rank - lower
+        return data[lower] * (1 - weight) + data[upper] * weight
+
+    def current_whale_cutoff(self) -> float:
+        """Return the active whale cutoff.
+
+        We keep the configured absolute threshold, but if the live tape is much
+        smaller than that we also support a relative threshold based on the recent
+        notional distribution. This makes the dashboard useful on quieter feeds.
+        """
+        absolute = self.whale_threshold
+        if len(self.recent_trade_notionals) < self.min_relative_whale_samples:
+            return absolute
+        relative = self._percentile(self.recent_trade_notionals, self.relative_whale_percentile)
+        return round(min(absolute, max(self.volume_threshold, relative)), 4)
 
     async def refresh_markets(self) -> None:
         """Refresh the open market cache from REST."""
@@ -441,6 +486,7 @@ class VolumeScanner:
         market_ticker = str(raw_trade.get("market_ticker", ""))
         market = self.markets.get(market_ticker)
         title = market.title if market else market_ticker
+        event_ticker = market.event_ticker if market else str(raw_trade.get("event_ticker", ""))
         yes_price = float(raw_trade.get("yes_price_dollars") or raw_trade.get("yes_price") or 0)
         no_price = float(raw_trade.get("no_price_dollars") or raw_trade.get("no_price") or max(0.0, 1.0 - yes_price))
         count = float(raw_trade.get("count_fp") or raw_trade.get("count") or 0)
@@ -450,6 +496,7 @@ class VolumeScanner:
         return Trade(
             trade_id=str(raw_trade.get("trade_id", str(uuid.uuid4()))),
             market_ticker=market_ticker,
+            event_ticker=event_ticker,
             market_title=title,
             yes_price_dollars=yes_price,
             no_price_dollars=no_price,
@@ -462,15 +509,19 @@ class VolumeScanner:
             liquidity_score=liquidity_score,
             whale_score=whale_score,
             is_whale=dollar_notional >= self.whale_threshold,
-            market_url=self.market_url(market_ticker),
+            market_url=self.market_url(market_ticker, event_ticker),
         )
 
     async def handle_trade(self, trade: Trade) -> None:
         """Process a normalized trade."""
         self.trade_history.appendleft(trade)
+        self.recent_trade_notionals.appendleft(trade.dollar_notional)
         self.stats.trades_seen += 1
         self.stats.last_trade_at = trade.created_at
-        self.volume_by_hour[datetime.fromtimestamp(trade.ts, tz=UTC).strftime("%Y-%m-%d %H:00")] += trade.dollar_notional
+        hour_bucket = datetime.fromtimestamp(trade.ts, tz=UTC).strftime("%Y-%m-%d %H:00")
+        self.volume_by_hour[hour_bucket] += trade.dollar_notional
+        if trade.category == "crypto":
+            self.crypto_volume_by_hour[hour_bucket] += trade.dollar_notional
         self.recent_market_volume.setdefault(trade.market_ticker, deque(maxlen=32)).appendleft(trade.dollar_notional)
 
         if trade.market_ticker in self.markets:
@@ -479,14 +530,19 @@ class VolumeScanner:
             market.last_price_dollars = trade.yes_price_dollars
             market.last_updated = utc_now().isoformat()
 
+        active_whale_cutoff = self.current_whale_cutoff()
+        trade.is_whale = trade.dollar_notional >= active_whale_cutoff
+        trade.whale_score = round((trade.dollar_notional / max(active_whale_cutoff, 1.0)) * 50 + trade.liquidity_score * 0.5, 2)
+
         if trade.dollar_notional >= self.volume_threshold:
             self.logger.info(
-                "Trade %s | %s | %s contracts | $%.2f | whale=%s",
+                "Trade %s | %s | %s contracts | $%.2f | whale=%s | cutoff=$%.2f",
                 trade.market_ticker,
                 trade.taker_side,
                 trade.count,
                 trade.dollar_notional,
                 trade.is_whale,
+                active_whale_cutoff,
             )
 
         if trade.is_whale:
@@ -494,6 +550,7 @@ class VolumeScanner:
             alert = WhaleAlert(
                 trade_id=trade.trade_id,
                 market_ticker=trade.market_ticker,
+                event_ticker=trade.event_ticker,
                 title=trade.market_title,
                 dollar_notional=trade.dollar_notional,
                 whale_score=trade.whale_score,
@@ -728,6 +785,10 @@ class VolumeScanner:
                 "whale_alerts": [asdict(alert) for alert in list(self.whale_alerts)[:20]],
                 "top_markets": [asdict(market) for market in self.top_markets(15)],
                 "volume_by_hour": [{"hour": hour, "dollar_volume": value} for hour, value in sorted(self.volume_by_hour.items())],
+                "crypto_volume_by_hour": [
+                    {"hour": hour, "dollar_volume": value}
+                    for hour, value in sorted(self.crypto_volume_by_hour.items())
+                ],
             }
         }
         if bot is not None and hasattr(bot, "dashboard_summary"):
